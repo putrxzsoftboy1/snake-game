@@ -1,0 +1,749 @@
+<!doctype html>
+<html class="dark" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      name="viewport"
+    />
+    <title>Retro-Modern Snake</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "tertiary-fixed": "#e2e2e2",
+              primary: "#54e98a",
+              "on-secondary-container": "#ff9f91",
+              "on-primary-fixed": "#00210c",
+              surface: "#131313",
+              "surface-bright": "#393939",
+              "on-primary-container": "#005027",
+              "surface-tint": "#4ae183",
+              tertiary: "#cecece",
+              "primary-fixed": "#6bfe9c",
+              secondary: "#ffb4a9",
+              "outline-variant": "#3d4a3e",
+              "secondary-container": "#950c09",
+              "primary-fixed-dim": "#4ae183",
+              "on-surface-variant": "#bbcbbb",
+              "surface-dim": "#131313",
+              "on-tertiary-fixed-variant": "#454747",
+              "on-tertiary": "#2f3131",
+              "error-container": "#93000a",
+              "surface-variant": "#353535",
+              "secondary-fixed": "#ffdad5",
+              "on-background": "#e4e2e1",
+              "surface-container-high": "#2a2a2a",
+              "on-secondary-fixed-variant": "#910807",
+              "tertiary-container": "#b2b3b3",
+              "on-surface": "#e4e2e1",
+              outline: "#869486",
+              "inverse-on-surface": "#303030",
+              "on-primary-fixed-variant": "#005228",
+              "surface-container-lowest": "#0e0e0e",
+              "inverse-surface": "#e4e2e1",
+              "on-secondary": "#690001",
+              "on-error-container": "#ffdad6",
+              "secondary-fixed-dim": "#ffb4a9",
+              "on-secondary-fixed": "#410000",
+              "tertiary-fixed-dim": "#c6c6c7",
+              "on-primary": "#003919",
+              "primary-container": "#2ecc71",
+              "surface-container-low": "#1b1c1c",
+              background: "#131313",
+              "surface-container": "#1f2020",
+              "surface-container-highest": "#353535",
+              "on-error": "#690005",
+              "on-tertiary-fixed": "#1a1c1c",
+              "on-tertiary-container": "#434546",
+              "inverse-primary": "#006d37",
+              error: "#ffb4ab",
+            },
+            borderRadius: {
+              DEFAULT: "1rem",
+              lg: "2rem",
+              xl: "3rem",
+              full: "9999px",
+            },
+            spacing: {
+              "safe-margin": "24px",
+              "ui-stack": "8px",
+              gutter: "12px",
+              "grid-unit": "20px",
+            },
+            fontFamily: {
+              "label-md": ["Inter"],
+              "headline-lg-mobile": ["Inter"],
+              "headline-lg": ["Inter"],
+              "label-sm": ["Inter"],
+              "display-score": ["Inter"],
+            },
+            fontSize: {
+              "label-md": [
+                "16px",
+                {
+                  lineHeight: "24px",
+                  letterSpacing: "0.05em",
+                  fontWeight: "500",
+                },
+              ],
+              "headline-lg-mobile": [
+                "24px",
+                {
+                  lineHeight: "32px",
+                  fontWeight: "700",
+                },
+              ],
+              "headline-lg": [
+                "32px",
+                {
+                  lineHeight: "40px",
+                  fontWeight: "700",
+                },
+              ],
+              "label-sm": [
+                "12px",
+                {
+                  lineHeight: "16px",
+                  letterSpacing: "0.1em",
+                  fontWeight: "600",
+                },
+              ],
+              "display-score": [
+                "48px",
+                {
+                  lineHeight: "48px",
+                  letterSpacing: "-0.02em",
+                  fontWeight: "700",
+                },
+              ],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background-color: #000000;
+        overflow: hidden;
+        touch-action: none;
+      }
+
+      .game-grid {
+        background-image:
+          linear-gradient(
+            to right,
+            rgba(255, 255, 255, 0.08) 1px,
+            transparent 1px
+          ),
+          linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.08) 1px,
+            transparent 1px
+          );
+        background-size: 6.6666% 6.6666%;
+      }
+
+      .snake-segment {
+        position: absolute;
+        background-color: #54e98a;
+        box-sizing: border-box;
+        border: 1px solid #000000;
+        border-radius: 4px;
+      }
+
+      .snake-head {
+        z-index: 10;
+        border: 2px solid white !important;
+        border-radius: 6px;
+      }
+
+      .snake-head::after,
+      .snake-head::before {
+        content: "";
+        position: absolute;
+        width: 3px;
+        height: 3px;
+        background: white;
+        border-radius: 50%;
+        transition: all 0.1s ease;
+      }
+
+      .dir-up::before {
+        top: 4px;
+        left: 4px;
+      }
+
+      .dir-up::after {
+        top: 4px;
+        right: 4px;
+      }
+
+      .dir-down::before {
+        bottom: 4px;
+        left: 4px;
+      }
+
+      .dir-down::after {
+        bottom: 4px;
+        right: 4px;
+      }
+
+      .dir-left::before {
+        top: 4px;
+        left: 4px;
+      }
+
+      .dir-left::after {
+        bottom: 4px;
+        left: 4px;
+      }
+
+      .dir-right::before {
+        top: 4px;
+        right: 4px;
+      }
+
+      .dir-right::after {
+        bottom: 4px;
+        right: 4px;
+      }
+
+      .food-item {
+        position: absolute;
+        box-sizing: border-box;
+        padding: 12%;
+      }
+
+      .food-inner {
+        width: 100%;
+        height: 100%;
+        background-color: #e74c3c;
+        border-radius: 50%;
+        box-shadow: 0 0 8px rgba(231, 76, 60, 0.7);
+        animation: pulse 1.5s infinite ease-in-out;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(0.85);
+        }
+        50% {
+          transform: scale(1);
+        }
+        100% {
+          transform: scale(0.85);
+        }
+      }
+
+      @keyframes pop {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.25);
+          color: #ffffff;
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .pop-animation {
+        animation: pop 0.3s ease-out;
+      }
+
+      .controls-grid {
+        display: grid;
+        grid-template-areas: ". up ." "left . right" ". down .";
+        gap: 16px;
+      }
+
+      .btn-up {
+        grid-area: up;
+      }
+
+      .btn-down {
+        grid-area: down;
+      }
+
+      .btn-left {
+        grid-area: left;
+      }
+
+      .btn-right {
+        grid-area: right;
+      }
+    </style>
+  </head>
+
+  <body class="flex flex-col h-screen text-on-surface bg-black">
+    <!-- TopAppBar -->
+    <header
+      class="w-full bg-background border-b border-outline-variant flex justify-between items-center px-6 h-20 flex-shrink-0 z-30"
+    >
+      <div class="flex items-center gap-3">
+        <span
+          class="material-symbols-outlined text-primary text-3xl"
+          style="font-variation-settings: &quot;FILL&quot; 1"
+          >sports_esports</span
+        >
+        <div class="flex flex-col">
+          <span
+            class="font-label-sm text-[10px] text-on-surface-variant tracking-wider uppercase"
+            >SCORE</span
+          >
+          <span
+            class="font-display-score text-4xl text-primary leading-none"
+            id="score-val"
+            >0</span
+          >
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-primary">
+        <span class="material-symbols-outlined text-2xl">timer</span>
+        <span class="text-2xl font-bold font-mono tracking-tight" id="timer-val"
+          >00:45</span
+        >
+      </div>
+    </header>
+
+    <!-- Main Game Canvas -->
+    <main
+      class="flex-grow flex items-center justify-center p-6 bg-black relative"
+    >
+      <div
+        class="relative w-[min(340px,70vw,40vh)] h-[min(340px,70vw,40vh)] bg-[#0c0c0c] border border-outline-variant rounded-xl overflow-hidden shadow-2xl"
+      >
+        <div class="game-grid w-full h-full relative" id="game-container">
+          <!-- Segments rendered dynamically -->
+        </div>
+
+        <!-- Start Overlay -->
+        <div
+          id="start-overlay"
+          class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/75 backdrop-blur-xs cursor-pointer transition-opacity duration-300"
+        >
+          <span
+            class="material-symbols-outlined text-primary text-6xl mb-3 animate-bounce"
+            style="font-variation-settings: &quot;FILL&quot; 1"
+            >play_circle</span
+          >
+          <span
+            class="text-xs font-semibold tracking-widest text-[#bbcbbb] uppercase animate-pulse"
+            >Tap Board or D-Pad to Start</span
+          >
+        </div>
+      </div>
+    </main>
+
+    <!-- Navigation Shell (BottomNavBar / Controller) -->
+    <nav
+      class="w-full bg-background border-t border-outline-variant flex items-center justify-center py-6 px-6 flex-shrink-0 z-30"
+    >
+      <div class="controls-grid">
+        <button
+          id="btn-up"
+          class="btn-up bg-surface-variant text-on-surface rounded-full w-16 h-16 flex items-center justify-center active:scale-90 active:bg-primary active:text-on-primary-fixed hover:bg-surface-bright transition-all shadow-lg border border-outline/10"
+        >
+          <span class="material-symbols-outlined text-3xl">arrow_upward</span>
+        </button>
+        <button
+          id="btn-left"
+          class="btn-left bg-surface-variant text-on-surface rounded-full w-16 h-16 flex items-center justify-center active:scale-90 active:bg-primary active:text-on-primary-fixed hover:bg-surface-bright transition-all shadow-lg border border-outline/10"
+        >
+          <span class="material-symbols-outlined text-3xl">arrow_back</span>
+        </button>
+        <button
+          id="btn-right"
+          class="btn-right bg-surface-variant text-on-surface rounded-full w-16 h-16 flex items-center justify-center active:scale-90 active:bg-primary active:text-on-primary-fixed hover:bg-surface-bright transition-all shadow-lg border border-outline/10"
+        >
+          <span class="material-symbols-outlined text-3xl">arrow_forward</span>
+        </button>
+        <button
+          id="btn-down"
+          class="btn-down bg-surface-variant text-on-surface rounded-full w-16 h-16 flex items-center justify-center active:scale-90 active:bg-primary active:text-on-primary-fixed hover:bg-surface-bright transition-all shadow-lg border border-outline/10"
+        >
+          <span class="material-symbols-outlined text-3xl">arrow_downward</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Game Over Modal -->
+    <div
+      class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-sm p-6"
+      id="game-over"
+    >
+      <div
+        class="bg-surface-container border border-outline/30 p-8 rounded-2xl text-center max-w-sm w-full shadow-2xl"
+      >
+        <span
+          class="material-symbols-outlined text-error text-6xl mb-2"
+          style="font-variation-settings: &quot;FILL&quot; 1"
+          >sentiment_very_dissatisfied</span
+        >
+        <h2
+          class="font-headline-lg text-3xl text-primary mb-2 font-bold tracking-tight"
+        >
+          GAME OVER
+        </h2>
+        <p class="font-label-md text-on-surface-variant mb-6 text-base">
+          FINAL SCORE:
+          <span class="text-white font-bold text-lg" id="final-score">0</span>
+        </p>
+        <button
+          class="w-full py-4 bg-primary text-on-primary font-semibold tracking-wider text-sm rounded-full active:scale-95 transition-all shadow-md hover:bg-primary/90"
+          onclick="initGame()"
+        >
+          PLAY AGAIN
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const GRID_SIZE = 15;
+      let snake = [];
+      let food = {
+        x: 0,
+        y: 0,
+      };
+      let direction = "right";
+      let nextDirection = "right";
+      let score = 0;
+      let time = 45;
+      let gameInterval = null;
+      let timerInterval = null;
+      let gameStarted = false;
+      const speedMs = 170; // Good playable snake speed
+
+      const gameContainer = document.getElementById("game-container");
+      const startOverlay = document.getElementById("start-overlay");
+      const scoreDisplay = document.getElementById("score-val");
+      const timerDisplay = document.getElementById("timer-val");
+      const finalScoreDisplay = document.getElementById("final-score");
+      const gameOverModal = document.getElementById("game-over");
+
+      // Initialize Game State
+      function initGame() {
+        clearInterval(gameInterval);
+        clearInterval(timerInterval);
+
+        snake = [
+          {
+            x: 7,
+            y: 7,
+          },
+          {
+            x: 6,
+            y: 7,
+          },
+          {
+            x: 5,
+            y: 7,
+          },
+        ];
+        direction = "right";
+        nextDirection = "right";
+        score = 0;
+        time = 45;
+        gameStarted = false;
+
+        scoreDisplay.textContent = "0";
+        updateTimerDisplay();
+
+        generateFood();
+        render();
+
+        startOverlay.style.opacity = "1";
+        startOverlay.style.pointerEvents = "auto";
+        gameOverModal.classList.add("hidden");
+      }
+
+      function updateTimerDisplay() {
+        const mins = Math.floor(time / 60)
+          .toString()
+          .padStart(2, "0");
+        const secs = (time % 60).toString().padStart(2, "0");
+        timerDisplay.textContent = `${mins}:${secs}`;
+
+        if (time <= 10) {
+          timerDisplay.className =
+            "text-2xl font-bold font-mono tracking-tight text-secondary animate-pulse";
+        } else {
+          timerDisplay.className =
+            "text-2xl font-bold font-mono tracking-tight text-primary";
+        }
+      }
+
+      function generateFood() {
+        let newFood = null;
+        let attempts = 0;
+        while (attempts < 500) {
+          const rx = Math.floor(Math.random() * GRID_SIZE);
+          const ry = Math.floor(Math.random() * GRID_SIZE);
+          const inSnake = snake.some((s) => s.x === rx && s.y === ry);
+          if (!inSnake) {
+            newFood = {
+              x: rx,
+              y: ry,
+            };
+            break;
+          }
+          attempts++;
+        }
+        if (!newFood) {
+          for (let x = 0; x < GRID_SIZE; x++) {
+            for (let y = 0; y < GRID_SIZE; y++) {
+              if (!snake.some((s) => s.x === x && s.y === y)) {
+                newFood = {
+                  x,
+                  y,
+                };
+                break;
+              }
+            }
+            if (newFood) break;
+          }
+        }
+        food = newFood || {
+          x: 0,
+          y: 0,
+        };
+      }
+
+      function startGame() {
+        if (gameStarted) return;
+        gameStarted = true;
+
+        startOverlay.style.opacity = "0";
+        startOverlay.style.pointerEvents = "none";
+
+        gameInterval = setInterval(tick, speedMs);
+        timerInterval = setInterval(() => {
+          time--;
+          updateTimerDisplay();
+          if (time <= 0) {
+            endGame();
+          }
+        }, 1000);
+      }
+
+      function tick() {
+        direction = nextDirection;
+        const head = { ...snake[0] };
+
+        switch (direction) {
+          case "up":
+            head.y -= 1;
+            break;
+          case "down":
+            head.y += 1;
+            break;
+          case "left":
+            head.x -= 1;
+            break;
+          case "right":
+            head.x += 1;
+            break;
+        }
+
+        // Check wall collision
+        if (
+          head.x < 0 ||
+          head.x >= GRID_SIZE ||
+          head.y < 0 ||
+          head.y >= GRID_SIZE
+        ) {
+          endGame();
+          return;
+        }
+
+        // Check self collision
+        if (snake.some((s) => s.x === head.x && s.y === head.y)) {
+          endGame();
+          return;
+        }
+
+        snake.unshift(head);
+
+        // Check food collision
+        if (head.x === food.x && head.y === food.y) {
+          score += 10;
+          scoreDisplay.textContent = score;
+
+          scoreDisplay.classList.add("pop-animation");
+          setTimeout(() => scoreDisplay.classList.remove("pop-animation"), 300);
+
+          // Add 3 seconds on eat, capped at 99s
+          time = Math.min(99, time + 3);
+          updateTimerDisplay();
+
+          generateFood();
+        } else {
+          snake.pop();
+        }
+
+        render();
+      }
+
+      function render() {
+        // Clear existing
+        const oldItems = gameContainer.querySelectorAll(
+          ".snake-segment, .food-item",
+        );
+        oldItems.forEach((el) => el.remove());
+
+        // Render food
+        const foodEl = document.createElement("div");
+        foodEl.className = "food-item";
+        foodEl.style.left = `${food.x * (100 / GRID_SIZE)}%`;
+        foodEl.style.top = `${food.y * (100 / GRID_SIZE)}%`;
+        foodEl.style.width = `${100 / GRID_SIZE}%`;
+        foodEl.style.height = `${100 / GRID_SIZE}%`;
+
+        const foodInner = document.createElement("div");
+        foodInner.className = "food-inner";
+        foodEl.appendChild(foodInner);
+        gameContainer.appendChild(foodEl);
+
+        // Render snake
+        snake.forEach((segment, index) => {
+          const segEl = document.createElement("div");
+          segEl.className = "snake-segment";
+          if (index === 0) {
+            segEl.classList.add("snake-head", `dir-${direction}`);
+          }
+
+          segEl.style.left = `${segment.x * (100 / GRID_SIZE)}%`;
+          segEl.style.top = `${segment.y * (100 / GRID_SIZE)}%`;
+          segEl.style.width = `${100 / GRID_SIZE}%`;
+          segEl.style.height = `${100 / GRID_SIZE}%`;
+
+          gameContainer.appendChild(segEl);
+        });
+      }
+
+      function endGame() {
+        clearInterval(gameInterval);
+        clearInterval(timerInterval);
+        finalScoreDisplay.textContent = score;
+        gameOverModal.classList.remove("hidden");
+      }
+
+      function handleDirectionChange(newDir) {
+        if (!gameStarted) {
+          startGame();
+        }
+
+        if (newDir === "up" && direction !== "down") nextDirection = "up";
+        if (newDir === "down" && direction !== "up") nextDirection = "down";
+        if (newDir === "left" && direction !== "right") nextDirection = "left";
+        if (newDir === "right" && direction !== "left") nextDirection = "right";
+      }
+
+      // Attach D-pad events
+      document
+        .getElementById("btn-up")
+        .addEventListener("click", () => handleDirectionChange("up"));
+      document
+        .getElementById("btn-down")
+        .addEventListener("click", () => handleDirectionChange("down"));
+      document
+        .getElementById("btn-left")
+        .addEventListener("click", () => handleDirectionChange("left"));
+      document
+        .getElementById("btn-right")
+        .addEventListener("click", () => handleDirectionChange("right"));
+
+      // Tap on grid/overlay to start
+      startOverlay.addEventListener("click", () => {
+        startGame();
+      });
+
+      // Keyboard bindings
+      window.addEventListener("keydown", (e) => {
+        switch (e.key) {
+          case "ArrowUp":
+          case "w":
+          case "W":
+            handleDirectionChange("up");
+            e.preventDefault();
+            break;
+          case "ArrowDown":
+          case "s":
+          case "S":
+            handleDirectionChange("down");
+            e.preventDefault();
+            break;
+          case "ArrowLeft":
+          case "a":
+          case "A":
+            handleDirectionChange("left");
+            e.preventDefault();
+            break;
+          case "ArrowRight":
+          case "d":
+          case "D":
+            handleDirectionChange("right");
+            e.preventDefault();
+            break;
+        }
+      });
+
+      // Swipe support
+      let touchStartX = 0;
+      let touchStartY = 0;
+      window.addEventListener(
+        "touchstart",
+        (e) => {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        },
+        {
+          passive: true,
+        },
+      );
+
+      window.addEventListener(
+        "touchend",
+        (e) => {
+          if (!touchStartX || !touchStartY) return;
+
+          const diffX = e.changedTouches[0].clientX - touchStartX;
+          const diffY = e.changedTouches[0].clientY - touchStartY;
+          const absX = Math.abs(diffX);
+          const absY = Math.abs(diffY);
+
+          if (Math.max(absX, absY) > 30) {
+            if (absX > absY) {
+              if (diffX > 0) handleDirectionChange("right");
+              else handleDirectionChange("left");
+            } else {
+              if (diffY > 0) handleDirectionChange("down");
+              else handleDirectionChange("up");
+            }
+          }
+          touchStartX = 0;
+          touchStartY = 0;
+        },
+        {
+          passive: true,
+        },
+      );
+
+      // Start init
+      initGame();
+    </script>
+  </body>
+</html>
